@@ -411,6 +411,25 @@ Get-Content -Raw sql\verify_phase4.sql | docker compose exec -T postgres psql -U
 
 Rules can be enabled, disabled, reclassified, or assigned a new threshold in `quality.gate_rules` without changing Python code. Every execution and result remains in `quality.gate_runs` and `quality.gate_results`.
 
+## Course Phase 4 submission: Kestra orchestration and automation
+
+The current course brief names Kestra orchestration **Phase 4**, while this repository's original
+roadmap names it Phase 5. The complete course-specific submission guide is
+[`docs/phase4_notes.md`](docs/phase4_notes.md). It maps every requirement to a repository file and
+includes the live lab sequence, idempotency proof, safe failed-task demo, screenshot checklist, and
+team speaking division.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 start
+powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 baseline
+# Execute university.ecommerce.olist_ecommerce_pipeline in the Kestra UI.
+powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 verify
+```
+
+The main flow is `flows/olist_ecommerce_pipeline.yaml`. The manual-only
+`flows/olist_ecommerce_failure_demo.yaml` deliberately fails without touching the database so the
+team can show a real failed task and its logs during the lab.
+
 ## Phase 5: Kestra orchestration
 
 Kestra and its dedicated PostgreSQL metadata store are behind the `orchestration` profile. The versioned flow runs ingestion, transformation, quality enforcement, and BI-view preparation as Docker tasks, retries each stage once, and schedules a refresh at 03:00 every Monday in `Africa/Cairo`.

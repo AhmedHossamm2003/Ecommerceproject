@@ -13,7 +13,13 @@ class Phase5OrchestrationTests(unittest.TestCase):
         cls.flow = (ROOT / "flows" / "olist_ecommerce_pipeline.yaml").read_text(
             encoding="utf-8"
         ).lower()
+        cls.failure_flow = (
+            ROOT / "flows" / "olist_ecommerce_failure_demo.yaml"
+        ).read_text(encoding="utf-8").lower()
         cls.compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8").lower()
+        cls.course_phase4_notes = (
+            ROOT / "docs" / "phase4_notes.md"
+        ).read_text(encoding="utf-8").lower()
 
     def test_flow_orders_all_pipeline_stages(self) -> None:
         positions = [
@@ -38,6 +44,9 @@ class Phase5OrchestrationTests(unittest.TestCase):
         self.assertIn("kestra_postgres_data", self.compose)
         self.assertIn("kestra_data", self.compose)
         self.assertIn("--flow-path=/app/flows", self.compose)
+        self.assertIn("phase4_demo_failure", self.failure_flow)
+        self.assertNotIn("triggers:", self.failure_flow)
+        self.assertIn("verify_phase4_idempotency.sql", self.course_phase4_notes)
 
 
 class Phase6PowerBITests(unittest.TestCase):

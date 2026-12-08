@@ -1,0 +1,23 @@
+id: olist_ecommerce_failure_demo
+namespace: university.ecommerce
+description: Safe manual-only flow used to demonstrate failed-task logs during the Phase 4 lab.
+
+labels:
+  project: ecommerce-sales-pipeline
+  phase: course-phase-4
+  purpose: failure-observability-demo
+
+tasks:
+  - id: intentional_quality_failure
+    type: io.kestra.plugin.docker.cli.Run
+    containerImage: ecommerce-sales-pipeline-ingestion:latest
+    pullPolicy: NEVER
+    entryPoint:
+      - python
+      - -c
+    commands:
+      - "import sys; print('PHASE4_DEMO_FAILURE: intentional safe failure for Kestra log demonstration'); sys.exit(42)"
+    networkMode: ecommerce_network
+
+# This flow deliberately has no trigger. Run it manually only during the lab,
+# then open the failed task's Logs tab and search for PHASE4_DEMO_FAILURE.

@@ -40,6 +40,8 @@ Use `sql/verify_phase4.sql` for the read-only database proof query.
 - The flow is scheduled for 03:00 every Monday in `Africa/Cairo`.
 - Kestra basic authentication is sourced from ignored local environment variables.
 - Docker task mounts are enabled explicitly for Kestra 2.0. On Docker Desktop for Windows, the raw bind source uses the daemon-visible `/run/desktop/mnt/host/c/...` path.
+- The Course Phase 4 handoff now includes `scripts/phase4_demo.ps1`, a stable before/after fingerprint in `sql/verify_phase4_idempotency.sql`, and the safe manual-only `olist_ecommerce_failure_demo` flow for real failure-log evidence.
+- Versioned screenshots: `phase4_kestra_success.png` shows all four production tasks green, and `phase4_kestra_execution_history.png` shows the successful execution alongside earlier failed attempts.
 
 ## Phase 6 reporting
 
