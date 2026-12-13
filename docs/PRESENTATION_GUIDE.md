@@ -3,7 +3,7 @@
 ## What to open before presenting
 
 1. Docker Desktop: keep the Containers view visible and expand the e-commerce stack.
-2. Kestra: open `http://localhost:8080`, sign in with `KESTRA_ADMIN_USERNAME` and `KESTRA_ADMIN_PASSWORD` from the ignored local `.env`, then open execution `53nPULTPqt8UbkQAGzc9dA`.
+2. Kestra: open `http://localhost:8080`, sign in with `KESTRA_ADMIN_USERNAME` and `KESTRA_ADMIN_PASSWORD` from the ignored local `.env`, then open the latest successful execution. The verified presentation execution is `74rkhbzeqPJ2rtp0Lxp89A`.
 3. pgAdmin: open `http://localhost:5050`, connect to **E-commerce PostgreSQL (Docker)**, and prepare the read-only queries in `sql/verify_phase4.sql` plus `SELECT * FROM analytics.vw_executive_kpis;`.
 4. Repository: open the project folder in VS Code with the README, `flows/olist_ecommerce_pipeline.yaml`, and this guide available.
 5. If Power BI Desktop is available, open the report assembled from `powerbi/README.md`. Otherwise, show the source kit and explain that the live analytical views are its reporting contract.
@@ -79,7 +79,7 @@ Run or show `sql/verify_phase4.sql`. Explain that all 12 rules passed with zero 
 
 ### 4:40–5:40 — Orchestration
 
-Show Kestra execution `53nPULTPqt8UbkQAGzc9dA`. Click through the four green tasks:
+Show Kestra execution `74rkhbzeqPJ2rtp0Lxp89A`. Click through the four green tasks:
 
 1. `ingest_raw_files`
 2. `build_clean_warehouse`

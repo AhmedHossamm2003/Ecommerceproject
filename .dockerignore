@@ -4,7 +4,8 @@
 __pycache__
 .pytest_cache
 data
-docs
+docs/*
+!docs/phase4_notes.md
 output
 *.zip
 *.log

@@ -35,12 +35,14 @@ def main() -> int:
     log = LOGGER.info if result.status == "success" else LOGGER.error
     log(
         "Phase 3 transformation finished run_id=%s status=%s clean_records=%d "
-        "fact_records=%d rejected_records=%d duration_seconds=%.3f error=%s",
+        "fact_records=%d rejected_records=%d reused_snapshot=%s "
+        "duration_seconds=%.3f error=%s",
         result.run_id,
         result.status,
         result.clean_records,
         result.fact_records,
         result.rejected_records,
+        result.reused_snapshot,
         result.duration_seconds,
         result.error_message or "none",
     )

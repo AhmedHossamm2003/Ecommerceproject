@@ -113,7 +113,7 @@ switch ($Action) {
     "test" {
         Assert-DockerReady
         Invoke-DockerStep "Build the test image" @("compose", "--profile", "ingestion", "build", "ingestion")
-        Invoke-DockerStep "Run all 24 automated tests" @(
+        Invoke-DockerStep "Run all 31 automated tests" @(
             "compose", "--profile", "ingestion", "run", "--rm", "--no-deps",
             "--entrypoint", "python", "ingestion", "-m", "unittest", "discover",
             "-s", "/app/tests", "-v"

@@ -18,5 +18,6 @@ docker compose --profile orchestration logs kestra
 
 The flow definition is preloaded from `/app/flows` by the Kestra server's `--flow-path` option.
 
-For the exact baseline → execute → idempotency verification → safe failure sequence, read
+For the exact initial execution → baseline → rerun → idempotency verification → safe failure
+sequence, read
 [`docs/phase4_notes.md`](../docs/phase4_notes.md) and run `scripts/phase4_demo.ps1`.

@@ -2,6 +2,17 @@
 
 University data engineering project using the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The repository now implements the complete local pipeline: immutable ingestion, typed cleaning, a reconciled star schema, configurable quality gates, Kestra orchestration, and a Power BI build kit.
 
+## Team and presentation
+
+- Ahmed Hossam — 692400737
+- Karim Khaled — 692300126
+- Moaz Ahmed — 692300067
+
+The professional project deck, with architecture, verified KPIs, native analytical charts, Kestra
+evidence, speaker notes, and the repository link, is available at
+[`docs/presentation/Ecommerce_Sales_Pipeline_Presentation.pptx`](docs/presentation/Ecommerce_Sales_Pipeline_Presentation.pptx).
+Use [`docs/PRESENTATION_GUIDE.md`](docs/PRESENTATION_GUIDE.md) for the live 6–8 minute walkthrough.
+
 ## Project overview
 
 E-commerce data is distributed across orders, items, customers, products, sellers, payments, reviews, and locations. Phase 1 established the platform and design; Phase 2 implemented immutable raw ingestion; Phase 3 added the typed clean layer, star schema, and analytical views; Phase 4 enforces configurable quality rules; Phase 5 schedules the pipeline in Kestra; and Phase 6 supplies Power BI-facing views and a source-controlled dashboard build kit.

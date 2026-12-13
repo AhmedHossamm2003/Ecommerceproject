@@ -40,6 +40,9 @@ docs/evidence/*.log
 
 # Generated temporary files
 tmp/
+.chart-data-*/
+.codex-build-presentation/
+.codex-attachments/
 output/*
 !output/pdf/
 output/pdf/*

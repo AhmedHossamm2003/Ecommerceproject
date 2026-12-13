@@ -26,6 +26,7 @@ class TransformationResult:
     rejected_records: int
     duration_seconds: float
     error_message: str | None = None
+    reused_snapshot: bool = False
 
 
 class TransformationDatabase(RawDatabase):
@@ -58,6 +59,65 @@ class TransformationDatabase(RawDatabase):
             )
         return {filename: source_runs[filename] for filename in EXPECTED_FILES}
 
+    @staticmethod
+    def _reusable_snapshot(connection, source_runs: dict[str, str]):
+        """Return verified counts when these exact raw inputs were already built."""
+        previous = connection.execute(
+            """
+            SELECT transformation_run_id, clean_records, fact_records,
+                   rejected_records
+            FROM clean_data.transformation_runs
+            WHERE status = 'success'
+              AND source_ingestion_runs = %s
+            ORDER BY finished_at DESC, transformation_run_id DESC
+            LIMIT 1
+            """,
+            (Jsonb(source_runs),),
+        ).fetchone()
+        if previous is None:
+            return None
+
+        actual = connection.execute(
+            """
+            SELECT
+                (
+                    (SELECT COUNT(*) FROM clean_data.customers)
+                    + (SELECT COUNT(*) FROM clean_data.orders)
+                    + (SELECT COUNT(*) FROM clean_data.order_items)
+                    + (SELECT COUNT(*) FROM clean_data.products)
+                    + (SELECT COUNT(*) FROM clean_data.order_payments)
+                    + (SELECT COUNT(*) FROM clean_data.order_reviews)
+                    + (SELECT COUNT(*) FROM clean_data.sellers)
+                    + (SELECT COUNT(*) FROM clean_data.geolocation)
+                    + (SELECT COUNT(*) FROM clean_data.category_translation)
+                )::BIGINT,
+                (SELECT COUNT(*) FROM warehouse.fact_order_items)::BIGINT
+            """
+        ).fetchone()
+
+        previous_run_id, clean_records, fact_records, rejected_records = previous
+        actual_clean_records, actual_fact_records = map(int, actual)
+        if (
+            clean_records is None
+            or fact_records is None
+            or actual_clean_records != int(clean_records)
+            or actual_fact_records != int(fact_records)
+            or actual_fact_records == 0
+        ):
+            LOGGER.warning(
+                "Existing Phase 3 snapshot did not match its metadata; rebuilding "
+                "previous_run_id=%s",
+                previous_run_id,
+            )
+            return None
+
+        return (
+            previous_run_id,
+            actual_clean_records,
+            actual_fact_records,
+            int(rejected_records or 0),
+        )
+
     def transform(self) -> TransformationResult:
         run_id = uuid.uuid4()
         started_at = datetime.now(timezone.utc)
@@ -81,40 +141,55 @@ class TransformationDatabase(RawDatabase):
             )
 
         try:
+            reused_snapshot = False
             with self.connect() as connection:
                 with connection.transaction():
                     connection.execute(
                         "SELECT pg_advisory_xact_lock(hashtext('olist_phase3_transform'))"
                     )
-                    connection.execute(
-                        "SELECT set_config('phase3.run_id', %s, true)",
-                        (str(run_id),),
-                    )
-                    connection.execute(transform_path.read_text(encoding="utf-8"))
-                    counts = connection.execute(
-                        """
-                        SELECT
-                            (
-                                (SELECT COUNT(*) FROM clean_data.customers)
-                                + (SELECT COUNT(*) FROM clean_data.orders)
-                                + (SELECT COUNT(*) FROM clean_data.order_items)
-                                + (SELECT COUNT(*) FROM clean_data.products)
-                                + (SELECT COUNT(*) FROM clean_data.order_payments)
-                                + (SELECT COUNT(*) FROM clean_data.order_reviews)
-                                + (SELECT COUNT(*) FROM clean_data.sellers)
-                                + (SELECT COUNT(*) FROM clean_data.geolocation)
-                                + (SELECT COUNT(*) FROM clean_data.category_translation)
-                            )::BIGINT AS clean_records,
-                            (SELECT COUNT(*) FROM warehouse.fact_order_items)::BIGINT,
-                            (
-                                SELECT COUNT(*)
-                                FROM clean_data.rejected_records
-                                WHERE transformation_run_id = %s
-                            )::BIGINT
-                        """,
-                        (run_id,),
-                    ).fetchone()
-                    clean_records, fact_records, rejected_records = map(int, counts)
+                    reusable = self._reusable_snapshot(connection, source_runs)
+                    if reusable is not None:
+                        (
+                            previous_run_id,
+                            clean_records,
+                            fact_records,
+                            rejected_records,
+                        ) = reusable
+                        reused_snapshot = True
+                        LOGGER.info(
+                            "Reusing unchanged Phase 3 snapshot previous_run_id=%s",
+                            previous_run_id,
+                        )
+                    else:
+                        connection.execute(
+                            "SELECT set_config('phase3.run_id', %s, true)",
+                            (str(run_id),),
+                        )
+                        connection.execute(transform_path.read_text(encoding="utf-8"))
+                        counts = connection.execute(
+                            """
+                            SELECT
+                                (
+                                    (SELECT COUNT(*) FROM clean_data.customers)
+                                    + (SELECT COUNT(*) FROM clean_data.orders)
+                                    + (SELECT COUNT(*) FROM clean_data.order_items)
+                                    + (SELECT COUNT(*) FROM clean_data.products)
+                                    + (SELECT COUNT(*) FROM clean_data.order_payments)
+                                    + (SELECT COUNT(*) FROM clean_data.order_reviews)
+                                    + (SELECT COUNT(*) FROM clean_data.sellers)
+                                    + (SELECT COUNT(*) FROM clean_data.geolocation)
+                                    + (SELECT COUNT(*) FROM clean_data.category_translation)
+                                )::BIGINT AS clean_records,
+                                (SELECT COUNT(*) FROM warehouse.fact_order_items)::BIGINT,
+                                (
+                                    SELECT COUNT(*)
+                                    FROM clean_data.rejected_records
+                                    WHERE transformation_run_id = %s
+                                )::BIGINT
+                            """,
+                            (run_id,),
+                        ).fetchone()
+                        clean_records, fact_records, rejected_records = map(int, counts)
                     connection.execute(
                         """
                         UPDATE clean_data.transformation_runs
@@ -134,6 +209,7 @@ class TransformationDatabase(RawDatabase):
                 fact_records=fact_records,
                 rejected_records=rejected_records,
                 duration_seconds=time.monotonic() - started_clock,
+                reused_snapshot=reused_snapshot,
             )
         except Exception as exc:
             error_message = f"{type(exc).__name__}: {exc}"[:4000]

@@ -100,7 +100,7 @@ function Get-IdempotencySnapshot {
     )
     $output = @($sqlText | & docker @psqlArguments)
     if ($LASTEXITCODE -ne 0) {
-        throw "Could not read the Phase 4 idempotency snapshot from PostgreSQL."
+        throw "Could not read the Phase 4 idempotency snapshot from PostgreSQL. Run the main Kestra flow successfully once, then create the baseline."
     }
 
     return ($output -join "`n").Trim()
@@ -110,12 +110,12 @@ switch ($Action) {
     "start" {
         Assert-DockerReady
         Assert-ProjectInputs
+        Invoke-DockerStep "Build the image used by Kestra tasks" @(
+            "compose", "--profile", "ingestion", "build", "ingestion"
+        )
         Invoke-DockerStep "Start PostgreSQL, pgAdmin, and Kestra" @(
             "compose", "--profile", "orchestration", "up", "-d",
             "postgres", "pgadmin", "kestra-postgres", "kestra"
-        )
-        Invoke-DockerStep "Build the image used by Kestra tasks" @(
-            "compose", "--profile", "ingestion", "build", "ingestion"
         )
         Invoke-DockerStep "Show Phase 4 service status" @(
             "compose", "--profile", "orchestration", "ps"
@@ -125,7 +125,7 @@ switch ($Action) {
         Write-Host "Phase 4 environment is ready." -ForegroundColor Green
         Write-Host "Kestra:  http://localhost:8080"
         Write-Host "pgAdmin: http://localhost:5050"
-        Write-Host "Next: run '.\scripts\phase4_demo.ps1 baseline', execute the main flow in Kestra, then run 'verify'."
+        Write-Host "Next: execute the main flow once, run 'baseline', execute it again, then run 'verify'."
     }
 
     "baseline" {
@@ -170,8 +170,9 @@ switch ($Action) {
         Write-Host ""
         Write-Host "Run from the repository root:"
         Write-Host "  powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 start"
+        Write-Host "  # Execute university.ecommerce.olist_ecommerce_pipeline once (initial load)"
         Write-Host "  powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 baseline"
-        Write-Host "  # Execute university.ecommerce.olist_ecommerce_pipeline in Kestra"
+        Write-Host "  # Execute university.ecommerce.olist_ecommerce_pipeline again (rerun proof)"
         Write-Host "  powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 verify"
         Write-Host "  powershell -ExecutionPolicy Bypass -File .\scripts\phase4_demo.ps1 status"
         Write-Host ""

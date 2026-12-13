@@ -303,7 +303,7 @@ docker compose --profile ingestion run --rm --no-deps --entrypoint python ingest
 المفروض ترى أسماء الاختبارات وبجانب كل واحد `ok`، وفي النهاية:
 
 ```text
-Ran 24 tests
+Ran 31 tests
 OK
 ```
 
